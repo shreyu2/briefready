@@ -181,3 +181,4 @@ export const BRIEF_FIELD_DEFINITIONS = [
   { key: 'budget', label: 'Budget / Constraints', category: 'budget' },
   { key: 'definitionOfDone', label: 'Definition of Done', category: 'definition_of_done' },
 ];
+
