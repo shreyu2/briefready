@@ -14,6 +14,7 @@ import { buildAnnotatedSegments } from '../utils/verifier';
 export default function SourcePane({
   rawText,
   onChangeText,
+  onAnalyze,
   analysis,
   isAnnotatedView,
   onToggleView,
@@ -105,15 +106,23 @@ export default function SourcePane({
             <textarea
               value={rawText}
               onChange={(e) => onChangeText(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                  e.preventDefault();
+                  onAnalyze?.();
+                }
+              }}
               placeholder="Paste any messy client email, Slack DM, WhatsApp message, or discovery call notes here — or pick a Sample Preset above..."
               className="min-h-[240px] w-full flex-1 resize-none rounded-xl border border-stone-200 bg-[#FCFBF8] p-4 text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:bg-white focus:outline-none"
             />
-            {analysis && (
-              <p className="mt-2 text-[11px] text-slate-500">
-                Tip: Editing the request clears stale highlights until you click{' '}
-                <span className="font-semibold text-slate-700">Analyze Request</span> again.
-              </p>
-            )}
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>
+                {analysis
+                  ? 'Tip: Editing the request clears stale highlights until you re-analyze.'
+                  : 'Press Cmd/Ctrl + Enter to analyze immediately.'}
+              </span>
+              <span className="font-mono text-[10px] text-slate-400">⌘/Ctrl + ↵</span>
+            </div>
           </div>
         ) : (
           <div className="space-y-4">

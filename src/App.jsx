@@ -279,6 +279,7 @@ export default function App() {
           <SourcePane
             rawText={rawText}
             onChangeText={handleChangeText}
+            onAnalyze={() => executeAnalysis(rawText)}
             analysis={analysis}
             isAnnotatedView={isAnnotatedView}
             onToggleView={setIsAnnotatedView}
@@ -398,4 +399,3 @@ export default function App() {
     </div>
   );
 }
-
