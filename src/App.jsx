@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ClipboardList, FileCheck2, MessageCircleQuestion, Cpu, Sparkles } from 'lucide-react';
+import {
+  ClipboardList,
+  FileCheck2,
+  MessageCircleQuestion,
+  LayoutDashboard,
+  Cpu,
+  Sparkles,
+} from 'lucide-react';
 import { SAMPLE_PRESETS } from './data/presets';
 import { analyzeClientRequest } from './services/analyzer';
 import { runDeterministicAnalysis } from './services/ruleEngine';
@@ -9,6 +16,7 @@ import SourcePane from './components/SourcePane';
 import AuditTab from './components/AuditTab';
 import BriefTab from './components/BriefTab';
 import QuestionsTab from './components/QuestionsTab';
+import SummaryTab from './components/SummaryTab';
 import SettingsDrawer from './components/SettingsDrawer';
 
 const STORAGE_KEY = 'briefready_workspace_v1';
@@ -258,6 +266,7 @@ export default function App() {
     { id: 'audit', label: 'Requirement Audit', icon: ClipboardList },
     { id: 'brief', label: 'Fact-Only Brief & Checklist', icon: FileCheck2 },
     { id: 'questions', label: 'Client Questions', icon: MessageCircleQuestion },
+    { id: 'summary', label: 'Summary', icon: LayoutDashboard },
   ];
 
   return (
@@ -369,7 +378,7 @@ export default function App() {
                 rawText={rawText}
                 onNotifyToast={showToast}
               />
-            ) : (
+            ) : activeTab === 'questions' ? (
               <QuestionsTab
                 questions={analysis.questions}
                 channelFormat={channelFormat}
@@ -377,6 +386,8 @@ export default function App() {
                 onUpdateQuestion={handleUpdateQuestion}
                 onNotifyToast={showToast}
               />
+            ) : (
+              <SummaryTab analysis={analysis} onNotifyToast={showToast} />
             )}
           </div>
         </section>
