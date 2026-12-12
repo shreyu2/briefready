@@ -43,7 +43,7 @@ function buildInitialWorkspace() {
   return {
     rawText: defaultPreset.text,
     analysis: initialAnalysis,
-    activeTab: 'audit',
+    activeTab: 'summary',
     channelFormat: 'whatsapp',
     isAnnotatedView: true,
   };
@@ -64,7 +64,7 @@ export default function App() {
 
   const [rawText, setRawText] = useState(initial.rawText);
   const [analysis, setAnalysis] = useState(initial.analysis);
-  const [activeTab, setActiveTab] = useState(initial.activeTab || 'audit');
+  const [activeTab, setActiveTab] = useState(initial.activeTab || 'summary');
   const [channelFormat, setChannelFormat] = useState(initial.channelFormat || 'whatsapp');
   const [isAnnotatedView, setIsAnnotatedView] = useState(
     Boolean(initial.analysis && initial.isAnnotatedView !== false)
@@ -166,7 +166,7 @@ export default function App() {
     setValidationError('');
     setHighlightedItemId(null);
     setIsAnnotatedView(false);
-    setActiveTab('audit');
+    setActiveTab('summary');
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -263,10 +263,10 @@ export default function App() {
   const hasCustomKey = Boolean(llmSettings?.apiKey?.trim() || import.meta.env?.VITE_LLM_API_KEY?.trim());
 
   const tabs = [
+    { id: 'summary', label: 'Summary', icon: LayoutDashboard },
     { id: 'audit', label: 'Requirement Audit', icon: ClipboardList },
     { id: 'brief', label: 'Fact-Only Brief & Checklist', icon: FileCheck2 },
     { id: 'questions', label: 'Client Questions', icon: MessageCircleQuestion },
-    { id: 'summary', label: 'Summary', icon: LayoutDashboard },
   ];
 
   return (
