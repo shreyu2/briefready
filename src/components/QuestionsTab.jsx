@@ -1,9 +1,57 @@
 import { useMemo, useState } from 'react';
 import { Copy, Check, MessageSquare, Mail, Pencil } from 'lucide-react';
 import { formatQuestionsForChannel } from '../utils/formatters';
+import { BRIEF_FIELD_DEFINITIONS } from '../data/presets';
+
+function buildFullClientReply(questions, channelFormat, briefFields) {
+  if (!briefFields) {
+    return formatQuestionsForChannel(questions, channelFormat);
+  }
+
+  const confirmedSummary = BRIEF_FIELD_DEFINITIONS.filter(
+    (f) => briefFields[f.key] && briefFields[f.key] !== 'To be confirmed'
+  ).map((f) => `${f.label}: ${briefFields[f.key]}`);
+
+  if (channelFormat === 'email') {
+    const lines = [
+      'Subject: Quick clarification questions to finalize scope & quote',
+      '',
+      'Hi there,',
+      '',
+      'Thanks for sharing the project details! Based on your note, here is what I have locked in so far:',
+      ...(confirmedSummary.length > 0
+        ? confirmedSummary.map((item) => `• ${item}`)
+        : ['• Initial project inquiry received']),
+      '',
+      'Before I send over a fixed-price quote and timeline breakdown, could you quickly confirm these details?',
+      '',
+      ...questions.map((q, i) => `${i + 1}. [${q.categoryLabel}] ${q.question}`),
+      '',
+      'As soon as you reply with these details, I will send over the finalized scope and next steps.',
+      '',
+      'Best regards,',
+    ];
+    return lines.join('\n');
+  }
+
+  const lines = [
+    'Hey! Thanks for reaching out — excited to help with this.',
+    ...(confirmedSummary.length > 0
+      ? ['', `Here’s what I’ve noted so far: ${confirmedSummary.join(' | ')}.`]
+      : []),
+    '',
+    'Before I lock in the final quote & timeline, could you confirm a few quick details?',
+    '',
+    ...questions.map((q, i) => `${i + 1}) ${q.question}`),
+    '',
+    'Once confirmed, I’ll share the exact breakdown and milestones right away!',
+  ];
+  return lines.join('\n');
+}
 
 export default function QuestionsTab({
   questions,
+  briefFields,
   channelFormat,
   onChangeChannelFormat,
   onUpdateQuestion,
@@ -14,8 +62,8 @@ export default function QuestionsTab({
   const [copied, setCopied] = useState(false);
 
   const formattedMessage = useMemo(
-    () => formatQuestionsForChannel(questions, channelFormat),
-    [questions, channelFormat]
+    () => buildFullClientReply(questions, channelFormat, briefFields),
+    [questions, channelFormat, briefFields]
   );
 
   const startEdit = (q) => {
@@ -45,8 +93,8 @@ export default function QuestionsTab({
     setCopied(true);
     onNotifyToast?.(
       channelFormat === 'email'
-        ? 'Email questions draft copied!'
-        : 'WhatsApp / Slack questions copied!'
+        ? 'Ready-to-send email reply copied!'
+        : 'Ready-to-send WhatsApp / Slack reply copied!'
     );
     setTimeout(() => setCopied(false), 2000);
   };
@@ -155,13 +203,13 @@ export default function QuestionsTab({
         })}
       </div>
 
-      {/* Ready-to-Send Channel Preview + Copy Button */}
+      {/* Ready-to-Send Client Reply Preview + Copy Button */}
       <div className="overflow-hidden rounded-xl border border-stone-300 bg-[#FCFBF8]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-stone-100/80 px-4 py-2.5">
           <span className="text-xs font-semibold text-slate-800">
             {channelFormat === 'email'
-              ? 'Email Draft Preview (Formal & Structured)'
-              : 'WhatsApp / Slack Message Preview (Short & Casual)'}
+              ? 'Ready-to-Send Email Reply (Verified Scope Recap + Questions)'
+              : 'Ready-to-Send WhatsApp / Slack Reply (Verified Scope Recap + Questions)'}
           </span>
           <button
             type="button"
@@ -176,7 +224,7 @@ export default function QuestionsTab({
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" />
-                Copy Questions
+                Copy Client Reply
               </>
             )}
           </button>

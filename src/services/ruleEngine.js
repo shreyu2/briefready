@@ -25,8 +25,6 @@ function matchAllUnique(text, regexes) {
     }
   }
 
-  // Prefer longer spans first so overlapping sub-phrases (e.g. "reminders" inside "get reminders")
-  // are deduplicated cleanly.
   candidates.sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
 
   const accepted = [];
@@ -200,7 +198,6 @@ export function runDeterministicAnalysis(rawText) {
       exactQuote: pageCountQuote,
     });
 
-    // When a page count is given without naming the individual pages, surface Sitemap as Missing
     if (namedPages.length < 2) {
       auditItems.push({
         id: 'audit-deliv-sitemap-missing',
@@ -421,9 +418,72 @@ export function runDeterministicAnalysis(rawText) {
       text
     );
 
+  // =========================================================================
+  // 3. TIMELINE & DEADLINE
+  // =========================================================================
+  const explicitDateQuote = matchFirst(text, [
+    /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?\b/i,
+    /\b\d{4}-\d{2}-\d{2}\b/,
+    /\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/,
+    /\bQ[1-4]\s+\d{4}\b/i,
+  ]);
+
+  const relativeDateQuote = !explicitDateQuote
+    ? matchFirst(text, [
+        /\b(?:by\s+)?(?:next|this)\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|week|month)\b/i,
+        /\b(?:by\s+)?end\s+of\s+(?:this\s+|the\s+)?(?:week|month|quarter|year)\b/i,
+        /\b(?:within|in)\s+\d+\s+(?:days?|weeks?|months?)\b/i,
+      ])
+    : null;
+
+  const vagueTimelineQuote = matchFirst(text, [
+    /\bASAP\b/i,
+    /\bas\s+soon\s+as\s+possible\b/i,
+    /\bquickly\b/i,
+    /\bsoon\b/i,
+    /\burgently?\b/i,
+    /\bright\s+away\b/i,
+  ]);
+
+  const hasRevisionMention =
+    /\b(revisions?|review\s+rounds?|milestones?|feedback\s+turnaround|check[- ]?ins?|approvals?)\b/i.test(
+      text
+    );
+
+  // =========================================================================
+  // 4. CONTENT & ASSET OWNERSHIP
+  // =========================================================================
+  const clientAssetsQuote = matchFirst(text, [
+    /\b(?:we|I)\s+(?:already\s+)?have\s+(?:all\s+)?(?:the\s+)?(?:project\s+)?(?:photos|images|pictures|branding|logo|copy|content|assets)(?:\s+ready)?\b/i,
+    /\b(?:all\s+)?(?:project\s+)?(?:photos|images|logo|copy|content)\s+(?:are|is)\s+ready\b/i,
+  ]);
+
+  const vendorCopyQuote = matchFirst(text, [
+    /\bneed\s+(?:you|your\s+team)\s+to\s+write\s+(?:the\s+)?(?:copy|content|text)\b/i,
+    /\bwrite\s+(?:the\s+)?(?:copy|content|text)\s+for\s+us\b/i,
+  ]);
+
+  const pendingAssetsQuote = matchFirst(text, [
+    /\b(?:we'll|we\s+will|i'll|i\s+will|they'll)\s+(?:share|send|provide|upload)\s+(?:the\s+)?(?:logo|photos|images|copy|content|branding|assets)\s+later\b/i,
+    /\b(?:logo|branding|copy|photos|images|content|assets)\s+(?:are|is)\s+(?:not\s+ready|pending|coming\s+later)\b/i,
+    /\bbranding\s+not\s+ready\b/i,
+  ]);
+
+  const hasBrandingMention =
+    /\b(logo|brand(?:ing)?|brand\s+guidelines|style\s+guide|fonts?|color\s+palette)\b/i.test(text);
+
+  // Populate Core Features (including paid agency copywriting when requested)
   let confirmedFeaturesValue = TBC_VALUE;
+  const featureDeliverables = [...concreteFeatures];
+  if (vendorCopyQuote) {
+    featureDeliverables.push('Copywriting (agency-written)');
+  }
+
+  if (featureDeliverables.length > 0) {
+    confirmedFeaturesValue = featureDeliverables.join(', ');
+  }
+
   if (concreteFeatures.length > 0) {
-    confirmedFeaturesValue = concreteFeatures.join(', ');
     concreteFeatures.forEach((feat, idx) => {
       auditItems.push({
         id: `audit-feat-conf-${idx}`,
@@ -492,38 +552,7 @@ export function runDeterministicAnalysis(rawText) {
     });
   }
 
-  // =========================================================================
-  // 3. TIMELINE & DEADLINE
-  // =========================================================================
-  const explicitDateQuote = matchFirst(text, [
-    /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?\b/i,
-    /\b\d{4}-\d{2}-\d{2}\b/,
-    /\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/,
-    /\bQ[1-4]\s+\d{4}\b/i,
-  ]);
-
-  const relativeDateQuote = !explicitDateQuote
-    ? matchFirst(text, [
-        /\b(?:by\s+)?(?:next|this)\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|week|month)\b/i,
-        /\b(?:by\s+)?end\s+of\s+(?:this\s+|the\s+)?(?:week|month|quarter|year)\b/i,
-        /\b(?:within|in)\s+\d+\s+(?:days?|weeks?|months?)\b/i,
-      ])
-    : null;
-
-  const vagueTimelineQuote = matchFirst(text, [
-    /\bASAP\b/i,
-    /\bas\s+soon\s+as\s+possible\b/i,
-    /\bquickly\b/i,
-    /\bsoon\b/i,
-    /\burgently?\b/i,
-    /\bright\s+away\b/i,
-  ]);
-
-  const hasRevisionMention =
-    /\b(revisions?|review\s+rounds?|milestones?|feedback\s+turnaround|check[- ]?ins?|approvals?)\b/i.test(
-      text
-    );
-
+  // Populate Timeline Audit & Checklist
   let confirmedTimelineValue = TBC_VALUE;
   if (explicitDateQuote) {
     confirmedTimelineValue = `By ${explicitDateQuote}`;
@@ -616,28 +645,7 @@ export function runDeterministicAnalysis(rawText) {
     });
   }
 
-  // =========================================================================
-  // 4. CONTENT & ASSET OWNERSHIP
-  // =========================================================================
-  const clientAssetsQuote = matchFirst(text, [
-    /\b(?:we|I)\s+(?:already\s+)?have\s+(?:all\s+)?(?:the\s+)?(?:project\s+)?(?:photos|images|pictures|branding|logo|copy|content|assets)(?:\s+ready)?\b/i,
-    /\b(?:all\s+)?(?:project\s+)?(?:photos|images|logo|copy|content)\s+(?:are|is)\s+ready\b/i,
-  ]);
-
-  const vendorCopyQuote = matchFirst(text, [
-    /\bneed\s+(?:you|your\s+team)\s+to\s+write\s+(?:the\s+)?(?:copy|content|text)\b/i,
-    /\bwrite\s+(?:the\s+)?(?:copy|content|text)\s+for\s+us\b/i,
-  ]);
-
-  const pendingAssetsQuote = matchFirst(text, [
-    /\b(?:we'll|we\s+will|i'll|i\s+will|they'll)\s+(?:share|send|provide|upload)\s+(?:the\s+)?(?:logo|photos|images|copy|content|branding|assets)\s+later\b/i,
-    /\b(?:logo|branding|copy|photos|images|content|assets)\s+(?:are|is)\s+(?:not\s+ready|pending|coming\s+later)\b/i,
-    /\bbranding\s+not\s+ready\b/i,
-  ]);
-
-  const hasBrandingMention =
-    /\b(logo|brand(?:ing)?|brand\s+guidelines|style\s+guide|fonts?|color\s+palette)\b/i.test(text);
-
+  // Populate Content Audit & Checklist
   let confirmedContentValue = TBC_VALUE;
   const contentParts = [];
 

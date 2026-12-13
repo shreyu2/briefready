@@ -360,6 +360,8 @@ export default function App() {
                   Analyze Request Now
                 </button>
               </div>
+            ) : activeTab === 'summary' ? (
+              <SummaryTab analysis={analysis} onNotifyToast={showToast} />
             ) : activeTab === 'audit' ? (
               <AuditTab
                 analysis={analysis}
@@ -378,16 +380,15 @@ export default function App() {
                 rawText={rawText}
                 onNotifyToast={showToast}
               />
-            ) : activeTab === 'questions' ? (
+            ) : (
               <QuestionsTab
                 questions={analysis.questions}
+                briefFields={analysis.briefFields}
                 channelFormat={channelFormat}
                 onChangeChannelFormat={setChannelFormat}
                 onUpdateQuestion={handleUpdateQuestion}
                 onNotifyToast={showToast}
               />
-            ) : (
-              <SummaryTab analysis={analysis} onNotifyToast={showToast} />
             )}
           </div>
         </section>
